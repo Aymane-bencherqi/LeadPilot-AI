@@ -1,0 +1,30 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: leadpilot-backend
+  datasource:
+    url: jdbc:h2:file:./data/leadpilot;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE
+    username: sa
+    password: 
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+serpapi:
+  api-key: ${SERPAPI_API_KEY:YOUR_SERPAPI_KEY}
+gemini:
+  api-key: ${GEMINI_API_KEY:YOUR_GEMINI_KEY}
+
+app:
+  jwt:
+    secret: a-very-secure-and-long-secret-key-that-should-be-replaced-in-production-environments-to-ensure-security
+    expirationMs: 86400000 # 24 hours
