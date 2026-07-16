@@ -10,6 +10,8 @@ import Dashboard from './pages/Dashboard';
 import SearchLeads from './pages/SearchLeads';
 import History from './pages/History';
 import AnalysisView from './pages/AnalysisView';
+import OpportunityView from './pages/OpportunityView';
+import BlueprintView from './pages/BlueprintView';
 import Pricing from './pages/Pricing';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
@@ -36,6 +38,8 @@ function App() {
             <Route path="/search-leads" element={<ProtectedRoute><SearchLeads /></ProtectedRoute>} />
             <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
             <Route path="/analysis/:id" element={<ProtectedRoute><AnalysisView /></ProtectedRoute>} />
+            <Route path="/opportunity/:id" element={<ProtectedRoute><OpportunityView /></ProtectedRoute>} />
+            <Route path="/blueprint/:id" element={<ProtectedRoute><BlueprintView /></ProtectedRoute>} />
           </Routes>
         </div>
       </Router>

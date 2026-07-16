@@ -66,7 +66,11 @@ const SearchLeads = () => {
     setErrorMsg(null);
     try {
       const res = await api.post('/leads/analyze', lead);
-      navigate(`/analysis/${res.data.id}`);
+      if (res.data.opportunityId) {
+        navigate(`/opportunity/${res.data.opportunityId}`);
+      } else {
+        navigate('/dashboard');
+      }
     } catch (err) {
       console.error(err);
       setErrorMsg("Failed to analyze lead. The AI service may be temporarily unavailable.");

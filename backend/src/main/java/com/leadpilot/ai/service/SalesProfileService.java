@@ -28,10 +28,10 @@ public class SalesProfileService {
     private final RestTemplate restTemplate = new RestTemplate();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Value("${gemini.api-key}")
-    private String geminiApiKey;
+    @Value("${openrouter.api-key:YOUR_OPENROUTER_API_KEY_HERE}")
+    private String openRouterApiKey;
 
-    private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={apiKey}";
+    private static final String AI_URL = "https://openrouter.ai/api/v1/chat/completions";
 
     public Optional<SalesProfile> getProfile(User user) {
         return salesProfileRepository.findByUser(user);
@@ -67,33 +67,27 @@ public class SalesProfileService {
         );
 
         Map<String, Object> requestBody = Map.of(
-                "contents", List.of(
-                        Map.of("parts", List.of(
-                                Map.of("text", prompt)
-                        ))
+                "messages", List.of(
+                        Map.of("role", "user", "content", prompt)
                 ),
-                "generationConfig", Map.of(
-                        "temperature", 0.0,
-                        "maxOutputTokens", 50
-                )
+                "model", "openai/gpt-4o-mini",
+                "temperature", 0.0
         );
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("Authorization", "Bearer " + openRouterApiKey);
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
         try {
-            ResponseEntity<Map> response = restTemplate.postForEntity(GEMINI_URL, entity, Map.class, geminiApiKey);
+            ResponseEntity<Map> response = restTemplate.postForEntity(AI_URL, entity, Map.class);
             Map<String, Object> responseBody = response.getBody();
-            if (responseBody != null && responseBody.containsKey("candidates")) {
-                List<Map<String, Object>> candidates = (List<Map<String, Object>>) responseBody.get("candidates");
-                if (!candidates.isEmpty()) {
-                    Map<String, Object> content = (Map<String, Object>) candidates.get(0).get("content");
-                    List<Map<String, Object>> parts = (List<Map<String, Object>>) content.get("parts");
-                    if (!parts.isEmpty()) {
-                        String result = (String) parts.get(0).get("text");
-                        return result.trim().replaceAll("[\"\\n\\r]", "");
-                    }
+            if (responseBody != null && responseBody.containsKey("choices")) {
+                List<Map<String, Object>> choices = (List<Map<String, Object>>) responseBody.get("choices");
+                if (!choices.isEmpty()) {
+                    Map<String, Object> message = (Map<String, Object>) choices.get(0).get("message");
+                    String result = (String) message.get("content");
+                    return result.trim().replaceAll("[\"\\n\\r]", "");
                 }
             }
         } catch (Exception e) {

@@ -14,19 +14,27 @@ import org.springframework.web.client.RestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import java.time.Duration;
 
 @Service
 @Primary
 @Profile("!mock")
-@RequiredArgsConstructor
 @Slf4j
 public class SerpApiLeadProviderImpl implements LeadProvider {
 
     @Value("${serpapi.api-key}")
     private String apiKey;
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public SerpApiLeadProviderImpl(RestTemplateBuilder restTemplateBuilder) {
+        this.restTemplate = restTemplateBuilder
+                .setConnectTimeout(Duration.ofSeconds(10))
+                .setReadTimeout(Duration.ofSeconds(15))
+                .build();
+    }
 
     private static final String SERPAPI_URL = "https://serpapi.com/search.json?engine=google_maps&q={query}&type=search&api_key={apiKey}";
 
@@ -35,8 +43,18 @@ public class SerpApiLeadProviderImpl implements LeadProvider {
         log.info("Searching SerpApi for {} in {}", industry, location);
         List<LeadDTO> leads = new ArrayList<>();
 
-        if ("YOUR_SERPAPI_API_KEY_HERE".equals(apiKey) || apiKey.isBlank()) {
-            log.warn("SerpApi Key is not set. Returning empty leads.");
+        if (apiKey == null || apiKey.isBlank() || apiKey.contains("YOUR_")) {
+            log.warn("SerpApi Key is not set or invalid. Returning mock leads for testing.");
+            for (int i = 1; i <= 5; i++) {
+                leads.add(LeadDTO.builder()
+                        .companyName("Mock " + industry + " Company " + i)
+                        .industry(industry)
+                        .city(location)
+                        .website(i % 2 == 0 ? "https://mock" + i + ".com" : "")
+                        .shortDescription("A top-rated " + industry + " business in " + location + " (Mock Data).")
+                        .userService(product)
+                        .build());
+            }
             return leads;
         }
 

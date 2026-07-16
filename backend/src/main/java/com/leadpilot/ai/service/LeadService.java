@@ -32,6 +32,7 @@ public class LeadService {
     private final LeadAnalysisRepository leadAnalysisRepository;
     private final GeneratedEmailRepository generatedEmailRepository;
     private final UserRepository userRepository;
+    private final OpportunityService opportunityService;
     private final ObjectMapper objectMapper;
 
     public List<LeadDTO> searchLeads(String product, String industry, String location) {
@@ -68,6 +69,9 @@ public class LeadService {
         
         analysis = leadAnalysisRepository.save(analysis);
 
+        // Auto-create Opportunity in pipeline
+        com.leadpilot.ai.entity.Opportunity opportunity = opportunityService.createFromAnalysis(user, lead, analysis);
+
         if (responseDTO.getOutreachKit() != null && responseDTO.getOutreachKit().getColdEmail() != null) {
             GeneratedEmail generatedEmail = GeneratedEmail.builder()
                     .leadAnalysis(analysis)
@@ -79,6 +83,7 @@ public class LeadService {
 
         return LeadAnalysisDTO.builder()
                 .id(analysis.getId())
+                .opportunityId(opportunity.getId())
                 .lead(leadDTO)
                 .analysisData(responseDTO)
                 .build();

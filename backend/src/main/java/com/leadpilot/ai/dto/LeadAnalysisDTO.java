@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 public class LeadAnalysisDTO {
     private Long id;
+    private Long opportunityId;
     private LeadDTO lead;
     private GeminiResponseDTO analysisData;
     private LocalDateTime createdAt;

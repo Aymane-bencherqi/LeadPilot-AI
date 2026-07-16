@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Download, Copy, CheckCircle2, AlertTriangle, XCircle, TrendingUp, ChevronDown, ChevronUp, Target, User, BarChart, FileSearch, ShieldCheck, HeartHandshake, HelpCircle } from 'lucide-react';
+import { Download, Copy, CheckCircle2, AlertTriangle, XCircle, TrendingUp, ChevronDown, ChevronUp, Target, User, BarChart, FileSearch, ShieldCheck, HeartHandshake, HelpCircle, Search } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { SearchOpportunityEngine } from './SearchOpportunityEngine';
+import { GrowthIntelligence } from './GrowthIntelligence';
+import { SalesPlaybook } from './SalesPlaybook';
+import { AiProposalGenerator } from './AiProposalGenerator';
+import { CompetitorXRay } from './CompetitorXRay';
+import { useNavigate } from 'react-router-dom';
 
 const CopyButton = ({ text, label }: { text: string, label: string }) => {
   const [copied, setCopied] = useState(false);
@@ -72,11 +77,15 @@ const SectionConfidenceBadge = ({ confidence }: { confidence: any }) => {
   );
 };
 
-export const PremiumDashboard = ({ analysis }: { analysis: any }) => {
+export const PremiumDashboard = ({ analysis, opportunityId }: { analysis: any, opportunityId?: string }) => {
+  const navigate = useNavigate();
   if (!analysis) return null;
 
   const data = analysis.analysisData;
   if (!data) return null;
+
+  // Toggle this to false to see the locked state
+  const isPremiumUser = true;
 
   return (
     <div className="space-y-8 pb-12 text-slate-900">
@@ -89,6 +98,7 @@ export const PremiumDashboard = ({ analysis }: { analysis: any }) => {
               <TrendingUp className="w-6 h-6 text-indigo-400" />
               Sales Dossier: {analysis.lead?.companyName || 'Lead'}
             </h2>
+            <p className="text-indigo-200 text-sm font-medium italic mt-1 pl-8">"Don't just find leads. Win them."</p>
             <div className="flex flex-wrap gap-4 mt-3">
               {data.overallConfidence && (
                 <span className="text-sm bg-white/10 px-3 py-1 rounded-full border border-white/20 flex items-center gap-1 cursor-help" title={data.overallConfidence.reason}>
@@ -344,6 +354,19 @@ export const PremiumDashboard = ({ analysis }: { analysis: any }) => {
         </section>
       )}
 
+      {/* GROWTH INTELLIGENCE */}
+      {data.growthIntelligence && (
+        <section className="bg-slate-950 rounded-2xl shadow-sm border border-emerald-900/50 overflow-hidden p-6">
+          <div className="mb-6">
+            <h3 className="font-bold text-xl flex items-center gap-2 text-white">
+              <TrendingUp className="w-6 h-6 text-emerald-400"/> AI Growth Intelligence
+            </h3>
+            <p className="text-slate-400 mt-1">Strategic hypotheses on acquisition channels and service alignment.</p>
+          </div>
+          <GrowthIntelligence data={data.growthIntelligence} />
+        </section>
+      )}
+
       {/* WEBSITE AUDIT */}
       {data.websiteAudit && Object.keys(data.websiteAudit).length > 1 && (
         <section className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
@@ -374,11 +397,40 @@ export const PremiumDashboard = ({ analysis }: { analysis: any }) => {
         </section>
       )}
 
-      {/* OUTREACH KIT */}
+      {/* COMPETITOR X-RAY */}
+      {data.competitorXRay && data.competitorXRay.length > 0 && (
+        <section>
+          <CompetitorXRay data={data.competitorXRay} />
+        </section>
+      )}
+
+      {/* SALES PLAYBOOK */}
+      {data.salesPlaybook && (
+        <section>
+          <SalesPlaybook data={data.salesPlaybook} />
+        </section>
+      )}
+
+      {/* AI PROPOSAL GENERATOR */}
+      {data.aiProposalGenerator && (
+        <section>
+          <AiProposalGenerator data={data.aiProposalGenerator} />
+        </section>
+      )}
+
+      {/* HYPER-PERSONALIZED OUTREACH KIT */}
       <section className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <div className="flex justify-between items-center mb-6">
-          <h3 className="font-bold text-xl flex items-center gap-2">✉ Personalized Outreach Kit</h3>
+          <h3 className="font-bold text-xl flex items-center gap-2">✉ Hyper-Personalized Outreach Kit</h3>
         </div>
+        
+        {data.outreachKit?.personalizationHook && (
+          <div className="mb-6 bg-indigo-50 border border-indigo-100 rounded-lg p-4">
+            <h4 className="text-xs font-bold text-indigo-800 uppercase tracking-wider mb-1">Personalization Hook Used</h4>
+            <p className="text-sm text-indigo-900 font-medium">{data.outreachKit.personalizationHook}</p>
+          </div>
+        )}
+
         <div className="space-y-6">
           <div className="border rounded-xl overflow-hidden shadow-sm">
             <div className="bg-slate-50 p-3 border-b flex justify-between items-center">
@@ -460,6 +512,24 @@ export const PremiumDashboard = ({ analysis }: { analysis: any }) => {
           </div>
         </section>
       )}
+
+      {/* CLIENT WINNING BLUEPRINT - THE ULTIMATE UPSELL CTA */}
+      <div className="bg-slate-950 rounded-2xl p-8 text-center border border-slate-800 relative overflow-hidden group mt-12">
+        <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-rose-500/10 opacity-50 blur-xl group-hover:opacity-100 transition-opacity duration-1000"></div>
+        <div className="relative z-10 flex flex-col items-center">
+          <h2 className="text-3xl font-black text-white mb-4">Client Winning Blueprint</h2>
+          <p className="text-slate-400 max-w-lg mx-auto mb-8 text-lg">
+            A comprehensive, personalized step-by-step strategy to turn this prospect into a paying client.
+          </p>
+          <button 
+            onClick={() => opportunityId && navigate(`/blueprint/${opportunityId}`)}
+            disabled={!opportunityId}
+            className={`font-bold py-3 px-8 rounded-full shadow-lg flex items-center gap-3 transition-all transform hover:scale-105 ${opportunityId ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-orange-500/20' : 'bg-slate-800 text-slate-500 cursor-not-allowed'}`}
+          >
+            Open Client Winning Blueprint &rarr;
+          </button>
+        </div>
+      </div>
 
     </div>
   );

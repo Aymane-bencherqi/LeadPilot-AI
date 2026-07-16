@@ -14,31 +14,47 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import java.util.Optional;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import java.time.Duration;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class GeminiService {
 
-    @Value("${gemini.api-key:YOUR_GEMINI_API_KEY_HERE}")
+    @Value("${openrouter.api-key:YOUR_OPENROUTER_API_KEY_HERE}")
     private String apiKey;
 
     private final WebsiteContentExtractor websiteContentExtractor;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper = new ObjectMapper().configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
     private final com.leadpilot.ai.repository.SalesProfileRepository salesProfileRepository;
 
-    private static final String GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key={apiKey}";
+    public GeminiService(WebsiteContentExtractor websiteContentExtractor, 
+                         RestTemplateBuilder restTemplateBuilder,
+                         com.leadpilot.ai.repository.SalesProfileRepository salesProfileRepository) {
+        this.websiteContentExtractor = websiteContentExtractor;
+        this.salesProfileRepository = salesProfileRepository;
+        this.restTemplate = restTemplateBuilder
+                .setConnectTimeout(Duration.ofSeconds(15))
+                .build();
+    }
+
+    private static final String AI_URL = "https://openrouter.ai/api/v1/chat/completions";
 
     public GeminiResponseDTO analyzeAndGenerateEmail(com.leadpilot.ai.entity.User user, LeadDTO lead) {
         log.info("Analyzing lead with Gemini: {}", lead.getCompanyName());
 
-        if ("YOUR_GEMINI_API_KEY_HERE".equals(apiKey) || apiKey.isBlank()) {
-            log.warn("Gemini API Key is not set.");
-            throw new RuntimeException("Gemini API Key is missing.");
+        if ("YOUR_OPENROUTER_API_KEY_HERE".equals(apiKey) || apiKey.isBlank()) {
+            log.warn("OpenRouter API Key is not set.");
+            throw new RuntimeException("OpenRouter API Key is missing.");
         }
 
         String websiteContent = websiteContentExtractor.extractText(lead.getWebsite());
@@ -66,6 +82,7 @@ public class GeminiService {
                 "- OBSERVATIONS FIRST: Follow the model exactly: Observation -> Interpretation -> Recommendation -> Business Impact. Never guess.\n" +
                 "- NEVER INVENT EVIDENCE: Never fabricate traffic, hiring, revenue, tech stack, or ROI numbers. Use qualitative labels.\n" +
                 "- NO FAKE SEO METRICS: For the Search Opportunity Engine, NEVER invent search volume, keyword difficulty, or rankings. Use High/Medium/Low Opportunity Scores and classify Buyer Intent.\n" +
+                "- GROWTH INTELLIGENCE: The AI Growth Intelligence section MUST heavily adapt to the salesperson's specific profile and NEVER fabricate private analytics. Rely on public observations.\n" +
                 "- PERSONALIZE EVERYTHING: Heavily depend on the user's specific business profile. If two users analyze the same business they should receive substantially different reports.\n" +
                 "- WEBSITE AUDIT: If no website exists, you MUST output 'Not Available' instead of a score.\n" +
                 "- OUTREACH SHOULD FEEL HUMAN: Drop standard AI intros. Reference a real observation, why it matters, connect naturally, and give a CTA.\n" +
@@ -90,10 +107,10 @@ public class GeminiService {
                 "    \"matchLevel\": \"★★★★★ Strong Match\",\n" +
                 "    \"reasons\": [\"Reason 1\", \"Reason 2\"]\n" +
                 "  },\n" +
-                "  \"prospectFitScore\": {\n" +
-                "    \"confidence\": { \"level\": \"Medium\", \"reason\": \"Clear alignment with user profile\" },\n" +
-                "    \"prospectQuality\": { \"level\": \"High\", \"observations\": [{ \"observation\": \"Active business\", \"interpretation\": \"Stable target\", \"confidence\": \"High\" }] },\n" +
-                "    \"yourFit\": { \"level\": \"High\", \"observations\": [{ \"observation\": \"Matches target industry\", \"interpretation\": \"Service compatibility is high\", \"confidence\": \"High\" }] }\n" +
+                "  \"moneyOpportunityScore\": {\n" +
+                "    \"revenuePotential\": \"High\",\n" +
+                "    \"closingDifficulty\": \"Medium\",\n" +
+                "    \"reasoning\": \"Strong alignment with your profile and high digital spending capacity.\"\n" +
                 "  },\n" +
                 "  \"detailedScores\": {\n" +
                 "    \"opportunityScore\": { \"level\": \"High\", \"observations\": [{ \"observation\": \"Observation\", \"interpretation\": \"Interpretation\", \"confidence\": \"Medium\" }] },\n" +
@@ -132,6 +149,7 @@ public class GeminiService {
                 "      \"businessProfileMatch\": \"How it matches the user's specific skills/portfolio\",\n" +
                 "      \"expectedOutcome\": \"Qualitative outcome (e.g. faster response times)\",\n" +
                 "      \"businessImpact\": \"Business impact\",\n" +
+                "      \"reasoning\": { \"whyThisService\": \"Why this?\", \"whyThisProspect\": \"Why them?\", \"whyNow\": \"Why now?\", \"evidence\": \"Evidence\" },\n" +
                 "      \"difficulty\": \"Low\",\n" +
                 "      \"recommendedService\": \"Specific service the user offers\",\n" +
                 "      \"estimatedValue\": \"High\",\n" +
@@ -140,15 +158,18 @@ public class GeminiService {
                 "  ],\n" +
                 "  \"websiteAudit\": {\n" +
                 "    \"confidence\": { \"level\": \"High\", \"reason\": \"Website successfully analyzed (Use 'Not Available' for level if missing)\" },\n" +
-                "    \"design\": { \"finding\": \"Finding\", \"evidence\": \"Evidence\", \"businessImpact\": \"Impact\", \"recommendation\": \"Recommendation\", \"priority\": \"High\" }\n" +
+                "    \"design\": { \"finding\": \"Finding\", \"evidence\": \"Evidence\", \"businessImpact\": \"Impact\", \"recommendation\": \"Recommendation\", \"priority\": \"High\", \"reasoning\": { \"whyThisService\": \"Why\", \"whyThisProspect\": \"Why\", \"whyNow\": \"Why\", \"evidence\": \"Evidence\" } }\n" +
                 "  },\n" +
-                "  \"competitorSnapshot\": [],\n" +
+                "  \"competitorXRay\": [\n" +
+                "    { \"competitorName\": \"Name\", \"digitalStrengths\": \"Strengths\", \"weaknesses\": \"Weaknesses\", \"differentiators\": \"Diffs\", \"confidence\": { \"level\": \"High\", \"reason\": \"Verified\" } }\n" +
+                "  ],\n" +
                 "  \"outreachKit\": {\n" +
-                "    \"coldEmail\": \"Human-sounding email. Greeting -> Specific observation -> Why it matters -> Natural pitch -> Simple CTA.\",\n" +
-                "    \"linkedInMessage\": \"Short personalized LinkedIn DM...\",\n" +
-                "    \"whatsAppMessage\": \"Short personalized WhatsApp...\",\n" +
+                "    \"coldEmail\": \"Hyper-personalized email. Greeting -> Specific observation -> Why it matters -> Natural pitch -> Simple CTA.\",\n" +
+                "    \"linkedInMessage\": \"Hyper-personalized LinkedIn DM...\",\n" +
+                "    \"whatsAppMessage\": \"Hyper-personalized WhatsApp...\",\n" +
                 "    \"phoneCallOpening\": \"Personalized script opening...\",\n" +
-                "    \"elevatorPitch\": \"30 second personalized pitch...\"\n" +
+                "    \"elevatorPitch\": \"30 second personalized pitch...\",\n" +
+                "    \"personalizationHook\": \"The exact verifiable observation used to hook them\"\n" +
                 "  },\n" +
                 "  \"nextBestActions\": [\n" +
                 "    { \"action\": \"Action\", \"reason\": \"Reason\", \"expectedValue\": \"High\", \"difficulty\": \"Low\", \"priority\": \"High\" }\n" +
@@ -173,44 +194,103 @@ public class GeminiService {
                 "    ],\n" +
                 "    \"localSeoInsights\": [\"Create neighborhood pages for Agdal and Hay Riad.\"],\n" +
                 "    \"serviceKeywords\": [\"AI automation agency Morocco\", \"WhatsApp automation\"]\n" +
+                "  },\n" +
+                "  \"growthIntelligence\": {\n" +
+                "    \"customerDiscoveryChannels\": [\n" +
+                "      { \"channel\": \"Google Maps\", \"importance\": \"Very High\", \"reason\": \"Customers frequently search for nearby businesses.\" }\n" +
+                "    ],\n" +
+                "    \"growthOpportunities\": [\n" +
+                "      { \"channel\": \"Instagram\", \"opportunity\": \"Create member-generated content\", \"reason\": \"Community businesses grow through social proof.\", \"potentialBenefit\": \"Higher engagement\", \"businessImpact\": \"More qualified leads\", \"difficulty\": \"Low\", \"priority\": \"High\" }\n" +
+                "    ],\n" +
+                "    \"marketingPriorities\": [\n" +
+                "      { \"title\": \"Google Maps Optimization\", \"priority\": \"High\", \"reason\": \"Largest likely acquisition channel.\" }\n" +
+                "    ],\n" +
+                "    \"serviceAlignment\": [\"Custom Apparel\", \"Brand Merchandise\", \"Instagram Launch Campaign\"],\n" +
+                "    \"salesPositioning\": {\n" +
+                "      \"positioningAdvice\": \"Lead with community merchandise rather than website redesign.\",\n" +
+                "      \"reason\": \"High visual appeal is the most direct path to value for them.\"\n" +
+                "    },\n" +
+                "    \"quickWins\": [\n" +
+                "      { \"action\": \"Create a t-shirt mockup\", \"description\": \"Send a visual mockup via DM\" }\n" +
+                "    ],\n" +
+                "    \"strategicSummary\": \"This business appears to rely primarily on Google Maps... Your strongest positioning is...\"\n" +
+                "  },\n" +
+                "  \"salesPlaybook\": {\n" +
+                "    \"firstContact\": { \"objective\": \"Objective\", \"whyItMatters\": \"Why\", \"recommendedAction\": \"Action\", \"practicalTips\": [\"Tip 1\"], \"expectedOutcome\": \"Outcome\" },\n" +
+                "    \"conversationStarter\": { \"objective\": \"Objective\", \"whyItMatters\": \"Why\", \"recommendedAction\": \"Action\", \"practicalTips\": [\"Tip 1\"], \"expectedOutcome\": \"Outcome\" },\n" +
+                "    \"buildInterest\": { \"objective\": \"Objective\", \"whyItMatters\": \"Why\", \"recommendedAction\": \"Action\", \"practicalTips\": [\"Tip 1\"], \"expectedOutcome\": \"Outcome\" },\n" +
+                "    \"handleObjections\": { \"objective\": \"Objective\", \"whyItMatters\": \"Why\", \"recommendedAction\": \"Action\", \"practicalTips\": [\"Tip 1\"], \"expectedOutcome\": \"Outcome\" },\n" +
+                "    \"closeMeeting\": { \"objective\": \"Objective\", \"whyItMatters\": \"Why\", \"recommendedAction\": \"Action\", \"practicalTips\": [\"Tip 1\"], \"expectedOutcome\": \"Outcome\" },\n" +
+                "    \"afterMeeting\": { \"objective\": \"Objective\", \"whyItMatters\": \"Why\", \"recommendedAction\": \"Action\", \"practicalTips\": [\"Tip 1\"], \"expectedOutcome\": \"Outcome\" }\n" +
+                "  },\n" +
+                "  \"aiProposalGenerator\": {\n" +
+                "    \"conceptTitle\": \"Chatbot Demo\",\n" +
+                "    \"conceptDescription\": \"Describe the concept\",\n" +
+                "    \"expectedBusinessImpact\": \"Expected business impact\",\n" +
+                "    \"shareablePreview\": \"The actual text/script the freelancer can send to the client saying 'I built this for you'\"\n" +
+                "  },\n" +
+                "  \"clientWinningBlueprint\": {\n" +
+                "    \"realityCheck\": { \"assessment\": \"This prospect is possible but highly competitive.\", \"reasoning\": \"Why it is realistic or not.\", \"realisticAlternatives\": \"Smaller local agencies\" },\n" +
+                "    \"readinessAudit\": {\n" +
+                "      \"overallScore\": \"Needs Preparation\",\n" +
+                "      \"missingAssets\": [{ \"item\": \"Chatbot Demo\", \"importance\": \"5 Stars\", \"estimatedTime\": \"45 minutes\", \"whyItMatters\": \"To show proof of work.\", \"potentialImpact\": \"High\" }],\n" +
+                "      \"preparedAssets\": [{ \"item\": \"LinkedIn Profile\", \"importance\": \"3 Stars\", \"estimatedTime\": \"0 minutes\", \"whyItMatters\": \"Basic trust.\", \"potentialImpact\": \"Low\" }]\n" +
+                "    },\n" +
+                "    \"bestOffer\": { \"recommendedOffer\": \"Offer\", \"whyItFits\": \"Why it fits\", \"painPointSolved\": \"Pain point\", \"whyItOutperforms\": \"Why it's better\" },\n" +
+                "    \"missionMode\": {\n" +
+                "      \"estimatedCompletionTime\": \"3 Days\",\n" +
+                "      \"difficulty\": \"Medium\",\n" +
+                "      \"roadmap\": [{ \"action\": \"Do this\", \"psychologyPrinciple\": \"Reciprocity\", \"whyThisTiming\": \"They are active online.\" }]\n" +
+                "    },\n" +
+                "    \"decisionTree\": {\n" +
+                "      \"ifPositiveReply\": { \"scenario\": \"If they say yes\", \"recommendedResponse\": \"Great, here is my calendar.\", \"whyThisWorks\": \"Reduces friction.\" },\n" +
+                "      \"ifAskedForPricing\": { \"scenario\": \"If they ask price\", \"recommendedResponse\": \"Let's do a free audit first.\", \"whyThisWorks\": \"Builds value before cost.\" },\n" +
+                "      \"ifIgnored\": { \"scenario\": \"If they ignore you\", \"recommendedResponse\": \"Wait 3 days, send value.\", \"whyThisWorks\": \"Persistence without annoyance.\" },\n" +
+                "      \"ifRejected\": { \"scenario\": \"If they say no\", \"recommendedResponse\": \"Thanks, can I share free resources?\", \"whyThisWorks\": \"Leaves door open.\" }\n" +
+                "    },\n" +
+                "    \"consultantNotes\": [\"If I were selling this, I would never mention AI first.\"],\n" +
+                "    \"proofAndLearning\": { \"evidence\": \"Industry report or 'No strong public evidence is currently available.'\" },\n" +
+                "    \"toolStack\": [{ \"toolName\": \"Name\", \"category\": \"Category\", \"whySelected\": \"Why\" }],\n" +
+                "    \"commonMistakes\": [{ \"mistake\": \"Mistake\", \"whyToAvoid\": \"Why to avoid\" }],\n" +
+                "    \"expectedBusinessOutcome\": [\"Higher response rates\", \"Reduced manual work\"],\n" +
+                "    \"finalConsultantAdvice\": \"If I were in your position, this is exactly how I'd try to win this client: ...\"\n" +
                 "  }\n" +
                 "}\n\n" +
                 "Rules:\n" +
                 "1. 'contactStrategy.recommendedAction' must be '🟢 Contact Immediately', '🟡 Contact Later', or '🔴 Skip'.\n" +
-                "2. 'probabilityOfWinning.rating' must be '🟢 Excellent Match', '🟢 Strong Match', '🟡 Worth Contacting', '🟠 Low Priority', or '🔴 Not Recommended'.\n",
+                "2. 'probabilityOfWinning.rating' must be '🟢 Excellent Match', '🟢 Strong Match', '🟡 Worth Contacting', '🟠 Low Priority', or '🔴 Not Recommended'.\n" +
+                "3. The 'salesPlaybook' must directly reflect the salesperson's profile. An AI agency and a design agency should get totally different conversation starters and objection handling strategies.\n" +
+                "4. For the 'clientWinningBlueprint', you MUST act as a senior business consultant whose ONLY objective is helping the user win this client. Be brutally honest. If the target is unrealistic for a beginner, say so.\n",
                 serviceName, salespersonContext, lead.getCompanyName(), lead.getIndustry(), lead.getCity(), lead.getShortDescription(), websiteContext
         );
 
         try {
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json");
+            headers.set("Authorization", "Bearer " + apiKey.trim());
 
-            Map<String, Object> part = new HashMap<>();
-            part.put("text", prompt);
-
-            Map<String, Object> content = new HashMap<>();
-            content.put("parts", List.of(part));
-
-            Map<String, Object> generationConfig = new HashMap<>();
-            generationConfig.put("responseMimeType", "application/json");
+            Map<String, Object> message = new HashMap<>();
+            message.put("role", "user");
+            message.put("content", prompt);
 
             Map<String, Object> body = new HashMap<>();
-            body.put("contents", List.of(content));
-            body.put("generationConfig", generationConfig);
+            body.put("messages", List.of(message));
+            body.put("model", "openai/gpt-4o-mini");
+            body.put("temperature", 0.1);
+            body.put("response_format", Map.of("type", "json_object"));
 
             HttpEntity<Map<String, Object>> requestEntity = new HttpEntity<>(body, headers);
 
             ResponseEntity<String> response = restTemplate.exchange(
-                    GEMINI_URL,
+                    AI_URL,
                     HttpMethod.POST,
                     requestEntity,
-                    String.class,
-                    apiKey
+                    String.class
             );
 
             JsonNode rootNode = objectMapper.readTree(response.getBody());
-            String responseText = rootNode.path("candidates").get(0)
-                    .path("content").path("parts").get(0).path("text").asText();
+            String responseText = rootNode.path("choices").get(0)
+                    .path("message").path("content").asText();
 
             responseText = responseText.trim();
             if (responseText.startsWith("```json")) {
@@ -227,12 +307,13 @@ public class GeminiService {
             GeminiResponseDTO dto = objectMapper.readValue(responseText, GeminiResponseDTO.class);
 
             return dto;
-
         } catch (org.springframework.web.client.HttpStatusCodeException e) {
-            log.error("Gemini API Error: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            log.error("AI API Error: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
+            try { java.nio.file.Files.writeString(java.nio.file.Path.of("error.txt"), "API Error: " + e.getStatusCode() + " - " + e.getResponseBodyAsString()); } catch (Exception ex) {}
             return getFallbackMockData(lead);
         } catch (Exception e) {
-            log.error("Failed to fetch analysis from Gemini", e);
+            log.error("Failed to fetch analysis from AI", e);
+            try { java.nio.file.Files.writeString(java.nio.file.Path.of("error.txt"), "General Error: " + e.getMessage() + "\n" + Arrays.toString(e.getStackTrace())); } catch (Exception ex) {}
             return getFallbackMockData(lead);
         }
     }
@@ -260,11 +341,11 @@ public class GeminiService {
         why.setReasons(List.of("Operates in a relevant industry", "Business is currently active"));
         dto.setWhyThisProspect(why);
 
-        GeminiResponseDTO.ProspectFitScore fit = new GeminiResponseDTO.ProspectFitScore();
-        fit.setConfidence(new GeminiResponseDTO.SectionConfidence("Low", "Pending real AI analysis"));
-        fit.setProspectQuality(new GeminiResponseDTO.ScoreDetail("Medium", List.of(new GeminiResponseDTO.ScoreObservation("Active business", "Target is active", "Medium"))));
-        fit.setYourFit(new GeminiResponseDTO.ScoreDetail("Medium", List.of(new GeminiResponseDTO.ScoreObservation("Insufficient data", "Cannot determine precise fit", "Low"))));
-        dto.setProspectFitScore(fit);
+        GeminiResponseDTO.MoneyOpportunityScore oppScore = new GeminiResponseDTO.MoneyOpportunityScore();
+        oppScore.setRevenuePotential("Medium");
+        oppScore.setClosingDifficulty("Medium");
+        oppScore.setReasoning("Awaiting full AI analysis to determine true revenue potential.");
+        dto.setMoneyOpportunityScore(oppScore);
         
         GeminiResponseDTO.DetailedScores scores = new GeminiResponseDTO.DetailedScores();
         scores.setOpportunityScore(new GeminiResponseDTO.ScoreDetail("Medium", List.of()));
@@ -318,7 +399,7 @@ public class GeminiService {
         opp.setPossibleFirstDeliverable("Initial Consultation");
         dto.setOpportunityBreakdown(List.of(opp));
 
-        dto.setCompetitorSnapshot(new java.util.ArrayList<>());
+        dto.setCompetitorXRay(new java.util.ArrayList<>());
 
         GeminiResponseDTO.SearchOpportunityEngine seoEngine = new GeminiResponseDTO.SearchOpportunityEngine();
         seoEngine.setPrimarySearchIntent(List.of("Information gathering", "Local service providers"));
@@ -339,7 +420,28 @@ public class GeminiService {
         seoEngine.setServiceKeywords(List.of(serviceName, lead.getIndustry()));
         dto.setSearchOpportunityEngine(seoEngine);
 
-        GeminiResponseDTO.OutreachKit kit = new GeminiResponseDTO.OutreachKit();
+        GeminiResponseDTO.GrowthIntelligence growth = new GeminiResponseDTO.GrowthIntelligence();
+        growth.setCustomerDiscoveryChannels(List.of(
+            new GeminiResponseDTO.DiscoveryChannel("Google Maps", "High", "Local businesses rely heavily on local search."),
+            new GeminiResponseDTO.DiscoveryChannel("Word of Mouth", "Medium", "Common for this industry.")
+        ));
+        growth.setGrowthOpportunities(List.of(
+            new GeminiResponseDTO.GrowthOpportunity("Google Maps", "Increase review count", "Improves visibility", "Higher local ranking", "More qualified leads", "Low", "High")
+        ));
+        growth.setMarketingPriorities(List.of(
+            new GeminiResponseDTO.MarketingPriority("Local Search Optimization", "High", "Most direct acquisition channel.")
+        ));
+        growth.setServiceAlignment(List.of(
+            "Service offering 1", "Service offering 2"
+        ));
+        growth.setSalesPositioning(new GeminiResponseDTO.SalesPositioning("Lead with value rather than features.", "Establishes trust immediately."));
+        growth.setQuickWins(List.of(
+            new GeminiResponseDTO.QuickWin("Provide free audit", "Share 2-3 quick improvements they can make today.")
+        ));
+        growth.setStrategicSummary("Based on available data, the focus should be on local visibility and direct outreach.");
+        dto.setGrowthIntelligence(growth);
+
+        GeminiResponseDTO.HyperPersonalizedOutreach kit = new GeminiResponseDTO.HyperPersonalizedOutreach();
         kit.setColdEmail("Subject: Question about your upcoming projects at " + lead.getCompanyName() + "\n\nHi there,\n\nI was looking into businesses in the " + lead.getIndustry() + " space and " + lead.getCompanyName() + " stood out.\n\nI help businesses with " + serviceName + " and I'd love to learn more about your current needs to see if there's a fit.\n\nOpen to a quick chat next week?\n\nBest,\nSales");
         kit.setLinkedInMessage("Hi! I help companies in your space with " + serviceName + ". I'd love to connect and see if there's any way we could work together.");
         kit.setWhatsAppMessage("Hi, I noticed " + lead.getCompanyName() + " is active in " + lead.getCity() + ". I specialize in " + serviceName + " and would love to chat briefly when you have time.");
@@ -356,6 +458,38 @@ public class GeminiService {
         prob.setReasons(List.of("Matches industry", "Within general target audience", "Fallback analysis cannot confirm deep intent"));
         dto.setProbabilityOfWinning(prob);
 
+        GeminiResponseDTO.ClientWinningBlueprint blueprint = new GeminiResponseDTO.ClientWinningBlueprint();
+        blueprint.setRealityCheck(new GeminiResponseDTO.RealityCheck("This prospect is an excellent target.", "Good size and fit.", "None needed."));
+        
+        GeminiResponseDTO.ReadinessAudit readinessAudit = new GeminiResponseDTO.ReadinessAudit();
+        readinessAudit.setOverallScore("Needs Preparation");
+        readinessAudit.setMissingAssets(List.of(new GeminiResponseDTO.ReadinessItem("Portfolio", "5 Stars", "2 hours", "To show past work.", "High")));
+        readinessAudit.setPreparedAssets(List.of(new GeminiResponseDTO.ReadinessItem("LinkedIn Profile", "3 Stars", "0 mins", "Basic trust.", "Low")));
+        blueprint.setReadinessAudit(readinessAudit);
+        
+        blueprint.setBestOffer(new GeminiResponseDTO.BestOffer("Full integration", "Fits their scale.", "Saves time.", "Better ROI."));
+        
+        GeminiResponseDTO.MissionMode mission = new GeminiResponseDTO.MissionMode();
+        mission.setEstimatedCompletionTime("3 Days");
+        mission.setDifficulty("Medium");
+        mission.setRoadmap(List.of(new GeminiResponseDTO.MissionStep("Research company", "Reciprocity", "Do this first.")));
+        blueprint.setMissionMode(mission);
+        
+        GeminiResponseDTO.DecisionTree tree = new GeminiResponseDTO.DecisionTree();
+        tree.setIfPositiveReply(new GeminiResponseDTO.DecisionBranch("If positive", "Send calendar", "Reduces friction"));
+        tree.setIfAskedForPricing(new GeminiResponseDTO.DecisionBranch("If pricing", "Free audit", "Builds value"));
+        tree.setIfIgnored(new GeminiResponseDTO.DecisionBranch("If ignored", "Wait", "Avoids annoyance"));
+        tree.setIfRejected(new GeminiResponseDTO.DecisionBranch("If rejected", "Provide resources", "Leaves door open"));
+        blueprint.setDecisionTree(tree);
+
+        blueprint.setConsultantNotes(List.of("Don't talk about tech."));
+        blueprint.setProofAndLearning(new GeminiResponseDTO.ProofAndLearning("No strong public evidence is currently available."));
+        blueprint.setToolStack(List.of(new GeminiResponseDTO.ToolRecommendation("Make", "Automation", "Easy to learn.")));
+        blueprint.setCommonMistakes(List.of(new GeminiResponseDTO.CommonMistake("Talking too much", "Listen instead.")));
+        blueprint.setExpectedBusinessOutcome(List.of("More booked meetings."));
+        blueprint.setFinalConsultantAdvice("If I were in your position, this is exactly how I'd try to win this client: just ask them about their biggest bottleneck.");
+        dto.setClientWinningBlueprint(blueprint);
+        
         return dto;
     }
 }

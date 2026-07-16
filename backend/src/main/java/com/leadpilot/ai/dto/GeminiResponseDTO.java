@@ -31,7 +31,7 @@ public class GeminiResponseDTO {
 
     private ExecutiveSummary executiveSummary;
     private WhyThisProspect whyThisProspect;
-    private ProspectFitScore prospectFitScore;
+    private MoneyOpportunityScore moneyOpportunityScore;
     
     private DetailedScores detailedScores;
     
@@ -39,8 +39,8 @@ public class GeminiResponseDTO {
     private DecisionMaker decisionMaker;
     private List<OpportunityBreakdown> opportunityBreakdown;
     private WebsiteAudit websiteAudit;
-    private List<CompetitorSnapshot> competitorSnapshot;
-    private OutreachKit outreachKit;
+    private List<CompetitorXRay> competitorXRay;
+    private HyperPersonalizedOutreach outreachKit;
     private List<ObjectionHandling> objectionHandling;
     private FollowUpPlan followUpPlan;
     private MeetingPreparation meetingPreparation;
@@ -49,6 +49,10 @@ public class GeminiResponseDTO {
     private List<NextBestAction> nextBestActions;
     private ProbabilityOfWinning probabilityOfWinning;
     private SearchOpportunityEngine searchOpportunityEngine;
+    private GrowthIntelligence growthIntelligence;
+    private SalesPlaybook salesPlaybook;
+    private AiProposalGenerator aiProposalGenerator;
+    private ClientWinningBlueprint clientWinningBlueprint;
 
     @Data
     @NoArgsConstructor
@@ -72,10 +76,10 @@ public class GeminiResponseDTO {
     @NoArgsConstructor
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class ProspectFitScore {
-        private SectionConfidence confidence;
-        private ScoreDetail prospectQuality;
-        private ScoreDetail yourFit;
+    public static class MoneyOpportunityScore {
+        private String revenuePotential; // Very High, High, Medium, Low
+        private String closingDifficulty; // Easy, Medium, Hard
+        private String reasoning;
     }
 
     @Data
@@ -152,6 +156,7 @@ public class GeminiResponseDTO {
         private String businessProfileMatch;
         private String expectedOutcome;
         private String businessImpact;
+        private Reasoning reasoning;
         private String difficulty; // High / Medium / Low
         private String recommendedService;
         private String estimatedValue; // Very High, High, Medium, Low
@@ -185,29 +190,54 @@ public class GeminiResponseDTO {
         private String businessImpact;
         private String recommendation;
         private String priority;
+        private Reasoning reasoning;
     }
 
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class CompetitorSnapshot {
+    public static class CompetitorXRay {
         private String competitorName;
-        private String strengths;
+        private String digitalStrengths;
         private String weaknesses;
         private String differentiators;
+        private SectionConfidence confidence;
     }
 
     @Data
     @NoArgsConstructor
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public static class OutreachKit {
+    public static class HyperPersonalizedOutreach {
         private String coldEmail;
         private String linkedInMessage;
         private String whatsAppMessage;
         private String phoneCallOpening;
         private String elevatorPitch;
+        private String personalizationHook;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class AiProposalGenerator {
+        private String conceptTitle;
+        private String conceptDescription;
+        private String expectedBusinessImpact;
+        private String shareablePreview;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Reasoning {
+        private String whyThisService;
+        private String whyThisProspect;
+        private String whyNow;
+        private String evidence;
     }
 
     @Data
@@ -332,5 +362,225 @@ public class GeminiResponseDTO {
     public static class MissedOpportunity {
         private String observation;
         private String recommendation;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class GrowthIntelligence {
+        private List<DiscoveryChannel> customerDiscoveryChannels;
+        private List<GrowthOpportunity> growthOpportunities;
+        private List<MarketingPriority> marketingPriorities;
+        private List<String> serviceAlignment;
+        private SalesPositioning salesPositioning;
+        private List<QuickWin> quickWins;
+        private String strategicSummary;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class DiscoveryChannel {
+        private String channel;
+        private String importance; // Very High, High, Medium, Low
+        private String reason;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class GrowthOpportunity {
+        private String channel;
+        private String opportunity;
+        private String reason;
+        private String potentialBenefit;
+        private String businessImpact;
+        private String difficulty; // High, Medium, Low
+        private String priority; // High, Medium, Low
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class MarketingPriority {
+        private String title;
+        private String priority; // High, Medium, Low
+        private String reason;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class SalesPositioning {
+        private String positioningAdvice;
+        private String reason;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class QuickWin {
+        private String action;
+        private String description;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class SalesPlaybook {
+        private PlaybookStep firstContact;
+        private PlaybookStep conversationStarter;
+        private PlaybookStep buildInterest;
+        private PlaybookStep handleObjections;
+        private PlaybookStep closeMeeting;
+        private PlaybookStep afterMeeting;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class PlaybookStep {
+        private String objective;
+        private String whyItMatters;
+        private String recommendedAction;
+        private List<String> practicalTips;
+        private String expectedOutcome;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ClientWinningBlueprint {
+        private RealityCheck realityCheck;
+        private ReadinessAudit readinessAudit;
+        private BestOffer bestOffer;
+        private MissionMode missionMode;
+        private DecisionTree decisionTree;
+        private List<String> consultantNotes;
+        private ProofAndLearning proofAndLearning;
+        private List<ToolRecommendation> toolStack;
+        private List<CommonMistake> commonMistakes;
+        private List<String> expectedBusinessOutcome;
+        private String finalConsultantAdvice;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class RealityCheck {
+        private String assessment; // e.g. "This prospect is possible but highly competitive."
+        private String reasoning;
+        private String realisticAlternatives;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ReadinessAudit {
+        private String overallScore; // e.g. "Needs Preparation", "Ready"
+        private List<ReadinessItem> missingAssets;
+        private List<ReadinessItem> preparedAssets;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ReadinessItem {
+        private String item;
+        private String importance; // "5 Stars", "3 Stars"
+        private String estimatedTime;
+        private String whyItMatters;
+        private String potentialImpact;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class BestOffer {
+        private String recommendedOffer;
+        private String whyItFits;
+        private String painPointSolved;
+        private String whyItOutperforms;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class MissionMode {
+        private String estimatedCompletionTime;
+        private String difficulty;
+        private List<MissionStep> roadmap;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class MissionStep {
+        private String action;
+        private String psychologyPrinciple;
+        private String whyThisTiming;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class DecisionTree {
+        private DecisionBranch ifPositiveReply;
+        private DecisionBranch ifAskedForPricing;
+        private DecisionBranch ifIgnored;
+        private DecisionBranch ifRejected;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class DecisionBranch {
+        private String scenario;
+        private String recommendedResponse;
+        private String whyThisWorks;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ProofAndLearning {
+        private String evidence;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class ToolRecommendation {
+        private String toolName;
+        private String category;
+        private String whySelected;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class CommonMistake {
+        private String mistake;
+        private String whyToAvoid;
     }
 }
