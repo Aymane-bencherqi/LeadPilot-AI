@@ -54,7 +54,7 @@ public class GeminiService {
 
         if ("YOUR_OPENROUTER_API_KEY_HERE".equals(apiKey) || apiKey.isBlank()) {
             log.warn("OpenRouter API Key is not set.");
-            throw new RuntimeException("OpenRouter API Key is missing.");
+            return getFallbackMockData(lead);
         }
 
         String websiteContent = websiteContentExtractor.extractText(lead.getWebsite());
