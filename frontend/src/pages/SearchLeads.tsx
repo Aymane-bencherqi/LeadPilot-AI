@@ -42,21 +42,28 @@ const SearchLeads = () => {
 
   const handleAnalyze = async (lead: any) => {
     setAnalyzingName(lead.companyName);
+    setErrorMsg(null);
     
-    // Check if profile exists
+    // Check if profile exists - but don't block, just show onboarding if missing
     try {
-      await api.get('/profile');
-      // If 200 OK, proceed to analyze
+      const profileRes = await api.get('/profile');
+      if (!profileRes.data || !profileRes.data.id) {
+        // No profile saved yet
+        setPendingLead(lead);
+        setShowOnboarding(true);
+        setAnalyzingName(null);
+        return;
+      }
+      // Profile exists, proceed
       await performAnalysis(lead);
     } catch (err: any) {
       if (err.response && err.response.status === 404) {
-        // No profile, show onboarding
         setPendingLead(lead);
         setShowOnboarding(true);
         setAnalyzingName(null);
       } else {
-        console.error('Error checking profile', err);
-        setAnalyzingName(null);
+        // Any other error (network, 500, etc.) — proceed anyway without profile
+        await performAnalysis(lead);
       }
     }
   };
@@ -66,15 +73,17 @@ const SearchLeads = () => {
     setErrorMsg(null);
     try {
       const res = await api.post('/leads/analyze', lead);
-      if (res.data.opportunityId) {
-        navigate(`/opportunity/${res.data.opportunityId}`);
+      const oppId = res.data?.opportunityId;
+      if (oppId) {
+        navigate(`/opportunity/${oppId}`);
       } else {
-        navigate('/dashboard');
+        setErrorMsg('Analysis completed but no opportunity was created. Please try again.');
+        setAnalyzingName(null);
       }
-    } catch (err) {
-      console.error(err);
-      setErrorMsg("Failed to analyze lead. The AI service may be temporarily unavailable.");
-    } finally {
+    } catch (err: any) {
+      console.error('Analysis failed:', err);
+      const msg = err.response?.data?.message || err.message || 'Unknown error';
+      setErrorMsg(`Analysis failed: ${msg}`);
       setAnalyzingName(null);
     }
   };
@@ -115,6 +124,13 @@ const SearchLeads = () => {
               <h1 className="text-4xl font-black mb-2 tracking-tight text-white">Find Prospects</h1>
               <p className="text-slate-400 text-lg">Search for companies and generate AI sales intelligence reports.</p>
             </header>
+
+            {errorMsg && (
+              <div className="bg-red-950/40 border border-red-500/40 text-red-300 rounded-xl px-5 py-4 mb-6 flex items-start gap-3">
+                <span className="text-red-400 font-bold text-lg">⚠</span>
+                <p className="text-sm">{errorMsg}</p>
+              </div>
+            )}
 
             <Card className="bg-slate-900/50 backdrop-blur-xl border border-white/10 shadow-2xl rounded-3xl overflow-hidden mb-8">
               <CardHeader className="border-b border-white/5 bg-white/5 pb-6">

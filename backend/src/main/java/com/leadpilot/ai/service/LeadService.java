@@ -42,7 +42,7 @@ public class LeadService {
     @Transactional
     public LeadAnalysisDTO analyzeLead(String userEmail, LeadDTO leadDTO) {
         User user = userRepository.findByEmail(userEmail).orElseThrow();
-
+        
         Lead lead = leadRepository.findByWebsite(leadDTO.getWebsite())
                 .orElseGet(() -> leadRepository.save(Lead.builder()
                         .companyName(leadDTO.getCompanyName())
@@ -52,7 +52,12 @@ public class LeadService {
                         .shortDescription(leadDTO.getShortDescription())
                         .build()));
 
-        GeminiResponseDTO responseDTO = geminiService.analyzeAndGenerateEmail(user, leadDTO);
+        com.leadpilot.ai.entity.Opportunity existingOpp = opportunityService.getOpportunitiesForUser(user).stream()
+                .filter(o -> o.getLead().getId().equals(lead.getId()))
+                .findFirst()
+                .orElse(null);
+
+        GeminiResponseDTO responseDTO = geminiService.analyzeAndGenerateEmail(user, leadDTO, existingOpp);
 
         String analysisJson = "{}";
         try {
@@ -60,6 +65,8 @@ public class LeadService {
         } catch (Exception e) {
             log.error("Failed to serialize GeminiResponseDTO", e);
         }
+        
+        log.info("SAVING JSON: {}", analysisJson.substring(0, Math.min(analysisJson.length(), 1000)));
 
         LeadAnalysis analysis = LeadAnalysis.builder()
                 .user(user)

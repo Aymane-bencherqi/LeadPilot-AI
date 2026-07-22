@@ -5,6 +5,11 @@ import com.leadpilot.ai.entity.LeadAnalysis;
 import com.leadpilot.ai.entity.Opportunity;
 import com.leadpilot.ai.entity.User;
 import com.leadpilot.ai.repository.OpportunityRepository;
+import com.leadpilot.ai.repository.LeadAnalysisRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.leadpilot.ai.dto.GeminiResponseDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -19,20 +24,26 @@ import java.util.Optional;
 public class OpportunityService {
 
     private final OpportunityRepository opportunityRepository;
+    private final LeadAnalysisRepository leadAnalysisRepository;
+    private final GeminiService geminiService;
+    private final ObjectMapper objectMapper;
 
     public Opportunity createFromAnalysis(User user, Lead lead, LeadAnalysis analysis) {
-        log.info("Creating new Opportunity from analysis for lead: {}", lead.getCompanyName());
+        log.info("Creating or updating Opportunity from analysis for lead: {}", lead.getCompanyName());
         
-        Opportunity opportunity = Opportunity.builder()
-                .user(user)
-                .lead(lead)
-                .leadAnalysis(analysis)
-                .stage(Opportunity.OpportunityStage.ANALYZED)
-                .estimatedValue(0.0) // Can be updated by user later
-                .revenuePotential("Unknown") // Ideally extracted from analysis JSON
-                .closingDifficulty("Unknown") // Ideally extracted from analysis JSON
-                .build();
-                
+        Opportunity opportunity = opportunityRepository.findByUserAndLead(user, lead)
+                .orElseGet(() -> Opportunity.builder()
+                        .user(user)
+                        .lead(lead)
+                        .stage(Opportunity.OpportunityStage.ANALYZED)
+                        .estimatedValue(0.0) // Can be updated by user later
+                        .revenuePotential("Unknown") // Ideally extracted from analysis JSON
+                        .closingDifficulty("Unknown") // Ideally extracted from analysis JSON
+                        .completedMissionsJson("[]")
+                        .build());
+        
+        opportunity.setLeadAnalysis(analysis);
+        
         return opportunityRepository.save(opportunity);
     }
 
@@ -68,5 +79,34 @@ public class OpportunityService {
         Opportunity opp = getOpportunity(user, opportunityId);
         opp.setEstimatedValue(estimatedValue);
         return opportunityRepository.save(opp);
+    }
+
+    public Opportunity generateAssetForSingleMission(User user, Long opportunityId, GeminiResponseDTO.Mission currentMission) {
+        Opportunity opp = getOpportunity(user, opportunityId);
+        LeadAnalysis analysis = opp.getLeadAnalysis();
+        if (analysis == null) throw new RuntimeException("No analysis available");
+
+        try {
+            GeminiResponseDTO dto = objectMapper.readValue(analysis.getRawAnalysisJson(), GeminiResponseDTO.class);
+            if (dto.getDealProgressionEngine() == null || dto.getDealProgressionEngine().getNextMission() == null) {
+                throw new RuntimeException("No mission available");
+            }
+            
+            GeminiResponseDTO.Mission step = dto.getDealProgressionEngine().getNextMission();
+
+            // Call Gemini to generate the asset content
+            String generatedContent = geminiService.generateMissionAsset(user, opp, step);
+            step.setAssetContent(generatedContent);
+
+            // Save the updated JSON back to the database
+            String updatedJson = objectMapper.writeValueAsString(dto);
+            analysis.setRawAnalysisJson(updatedJson);
+            leadAnalysisRepository.save(analysis);
+
+            return opp;
+        } catch (Exception e) {
+            log.error("Failed to generate asset for mission", e);
+            throw new RuntimeException("Failed to generate asset", e);
+        }
     }
 }

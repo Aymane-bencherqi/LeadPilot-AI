@@ -1,16 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Sidebar } from '../components/Sidebar';
-import { PremiumDashboard } from '../components/PremiumReport/PremiumDashboard';
-import { IntelligencePanel } from '../components/Intelligence/IntelligencePanel';
+import { MissionHub } from '../components/Execution/MissionHub';
 import { OutcomeModal } from '../components/Intelligence/OutcomeModal';
 import { AIThinkingAnimation } from '../components/AIThinkingAnimation';
 import { Button } from '../components/ui/Button';
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
-import { ChevronRight, ArrowRight, TrendingUp, CheckCircle2, MessageSquare, Calendar, FileText, Sparkles } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Bot, AlertTriangle, Loader2, Database } from 'lucide-react';
 import api from '../api';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 
 const STAGES = [
   { id: 'ANALYZED', label: 'Analyzed' },
@@ -29,21 +26,13 @@ const OpportunityView = () => {
   const navigate = useNavigate();
   const [opp, setOpp] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [crmLoading, setCrmLoading] = useState(false);
   
-  // Action Center States
-  const [activeTab, setActiveTab] = useState<'nextAction' | 'coach' | 'prep' | 'proposal'>('nextAction');
-  const [nextAction, setNextAction] = useState<string>('');
-  
+
   const [coachReply, setCoachReply] = useState('');
   const [coachResult, setCoachResult] = useState<any>(null);
   const [coaching, setCoaching] = useState(false);
-  
-  const [prepResult, setPrepResult] = useState<any>(null);
-  const [prepping, setPrepping] = useState(false);
-  
-  const [proposalResult, setProposalResult] = useState<any>(null);
-  const [proposing, setProposing] = useState(false);
-  const [proposalBudget, setProposalBudget] = useState('');
+  const [coachDrawerOpen, setCoachDrawerOpen] = useState(false);
   
   const [modalStage, setModalStage] = useState<string | null>(null);
 
@@ -55,7 +44,6 @@ const OpportunityView = () => {
     try {
       const res = await api.get(`/opportunities/${id}`);
       setOpp(res.data);
-      fetchNextAction(res.data.id);
     } catch (err) {
       console.error(err);
     } finally {
@@ -63,12 +51,16 @@ const OpportunityView = () => {
     }
   };
 
-  const fetchNextAction = async (oppId: number) => {
+  const handlePushToCrm = async () => {
+    setCrmLoading(true);
     try {
-      const res = await api.get(`/opportunities/${oppId}/next-action`);
-      setNextAction(res.data.action);
+      const res = await api.post(`/opportunities/${id}/crm/push`);
+      alert(`Success! ${res.data.message}`);
     } catch (err) {
       console.error(err);
+      alert('Failed to push to CRM');
+    } finally {
+      setCrmLoading(false);
     }
   };
 
@@ -76,7 +68,6 @@ const OpportunityView = () => {
     try {
       const res = await api.put(`/opportunities/${id}/stage`, { stage: newStage });
       setOpp(res.data);
-      fetchNextAction(res.data.id);
       
       if (['WON', 'LOST', 'REPLIED'].includes(newStage)) {
         setModalStage(newStage);
@@ -108,27 +99,20 @@ const OpportunityView = () => {
     }
   };
 
-  const handlePrep = async () => {
-    setPrepping(true);
+  const handleReanalyze = async () => {
+    if (!opp?.lead) return;
+    setLoading(true);
     try {
-      const res = await api.get(`/opportunities/${id}/meeting-prep`);
-      setPrepResult(res.data);
+      const res = await api.post('/leads/analyze', opp.lead);
+      if (res.data.opportunityId == id) {
+        await fetchOpp();
+      } else {
+        navigate(`/opportunity/${res.data.opportunityId}`);
+      }
     } catch (err) {
       console.error(err);
     } finally {
-      setPrepping(false);
-    }
-  };
-
-  const handleProposal = async () => {
-    setProposing(true);
-    try {
-      const res = await api.post(`/opportunities/${id}/proposal`, { budget: proposalBudget });
-      setProposalResult(res.data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setProposing(false);
+      setLoading(false);
     }
   };
 
@@ -177,34 +161,75 @@ const OpportunityView = () => {
                 />
               </div>
             </div>
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                className="border-indigo-500/30 text-indigo-400 hover:bg-indigo-500/10 flex items-center gap-2"
+                onClick={handlePushToCrm}
+                disabled={crmLoading}
+              >
+                {crmLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Database className="w-4 h-4" />}
+                {crmLoading ? "Pushing..." : "Push to CRM"}
+              </Button>
+              <Button onClick={() => setCoachDrawerOpen(true)} className="bg-indigo-600 hover:bg-indigo-700 font-bold px-4 py-2 flex items-center gap-2">
+                <Bot className="w-4 h-4" /> Live Sales Coach
+              </Button>
+            </div>
           </div>
         </header>
 
-        {/* Two Panel Layout */}
-        <div className="flex-1 flex overflow-hidden">
-          
-          {/* Left Panel: Sales Dossier */}
-          <div className="w-2/3 overflow-y-auto p-8 border-r border-white/5 bg-slate-950/50 custom-scrollbar">
-            <div className="max-w-5xl">
-              <h2 className="text-xl font-bold text-white mb-6">Sales Dossier</h2>
+        {/* Full-width Layout */}
+        <div className="flex-1 overflow-y-auto p-8 bg-slate-950/50 custom-scrollbar relative">
+            <div className="max-w-5xl mx-auto">
               {opp.leadAnalysis ? (
-                <>
-                  <PremiumDashboard analysis={{ analysisData: JSON.parse(opp.leadAnalysis.rawAnalysisJson) }} opportunityId={opp.id} />
-                  <IntelligencePanel industry={opp.lead.industry || 'Unknown'} />
-                </>
+                JSON.parse(opp.leadAnalysis.rawAnalysisJson)?.dealProgressionEngine ? (
+                  <>
+                    <MissionHub 
+                      engine={JSON.parse(opp.leadAnalysis.rawAnalysisJson)?.dealProgressionEngine} 
+                      opportunityId={opp.id}
+                      onUpdateOpp={setOpp}
+                    />
+                  </>
+                ) : (
+                  <div className="text-center p-12 border border-slate-800 rounded-3xl bg-slate-900/50 mt-8">
+                    <AlertTriangle className="w-16 h-16 text-amber-500 mx-auto mb-6 opacity-80" />
+                    <h3 className="text-white font-black text-2xl mb-2">Analysis Outdated</h3>
+                    <p className="text-slate-400 max-w-md mx-auto text-lg mb-8">
+                      This lead was analyzed using an older version of LeadPilot before the Execution Hub was introduced.
+                    </p>
+                    <Button onClick={handleReanalyze} className="bg-indigo-600 hover:bg-indigo-700 px-8 py-3 text-lg font-bold rounded-xl shadow-lg shadow-indigo-500/20">
+                      Regenerate Plan Now
+                    </Button>
+                  </div>
+                )
               ) : (
                 <p className="text-slate-400">No analysis data available.</p>
               )}
             </div>
-          </div>
+        </div>
+      </main>
 
-          {/* Right Panel: Action Center */}
-          <div className="w-1/3 flex flex-col bg-slate-900/30">
+      {/* Coach Drawer / Modal */}
+      {coachDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setCoachDrawerOpen(false)}></div>
+          <motion.div 
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            className="w-full max-w-md bg-slate-900 border-l border-white/10 h-full relative z-10 flex flex-col"
+          >
+            <div className="p-4 bg-indigo-900/20 border-b border-indigo-500/20 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Bot className="w-5 h-5 text-indigo-400" />
+                <h3 className="font-bold text-indigo-300">Live Sales Coach</h3>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => setCoachDrawerOpen(false)} className="text-slate-400 hover:text-white">Close</Button>
+            </div>
             
-            {/* Stage Tracker */}
-            <div className="p-6 border-b border-white/5 bg-slate-900/50">
+            <div className="p-6 border-b border-white/5 bg-slate-900/50 shrink-0">
               <h3 className="text-sm font-semibold text-slate-400 uppercase tracking-wider mb-4">Pipeline Stage</h3>
-              <div className="space-y-2">
+              <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar pr-2">
                 {STAGES.map((stage, i) => (
                   <button
                     key={stage.id}
@@ -224,165 +249,42 @@ const OpportunityView = () => {
               </div>
             </div>
 
-            {/* AI Assistant Tabs */}
-            <div className="flex border-b border-white/5 bg-slate-900/80">
-              <button 
-                onClick={() => setActiveTab('nextAction')}
-                className={`flex-1 p-3 text-xs font-semibold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'nextAction' ? 'text-indigo-400 border-indigo-500' : 'text-slate-500 border-transparent hover:text-slate-300'}`}
-              >
-                Next Action
-              </button>
-              <button 
-                onClick={() => setActiveTab('coach')}
-                className={`flex-1 p-3 text-xs font-semibold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'coach' ? 'text-indigo-400 border-indigo-500' : 'text-slate-500 border-transparent hover:text-slate-300'}`}
-              >
-                Coach
-              </button>
-              <button 
-                onClick={() => setActiveTab('prep')}
-                className={`flex-1 p-3 text-xs font-semibold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'prep' ? 'text-indigo-400 border-indigo-500' : 'text-slate-500 border-transparent hover:text-slate-300'}`}
-              >
-                Prep
-              </button>
-              <button 
-                onClick={() => setActiveTab('proposal')}
-                className={`flex-1 p-3 text-xs font-semibold uppercase tracking-wider transition-colors border-b-2 ${activeTab === 'proposal' ? 'text-indigo-400 border-indigo-500' : 'text-slate-500 border-transparent hover:text-slate-300'}`}
-              >
-                Proposal
-              </button>
-            </div>
+            <div className="p-6 flex-1 flex flex-col overflow-y-auto custom-scrollbar">
+              <div className="bg-slate-950 border border-slate-800 rounded-xl p-4 mb-6 shadow-inner text-sm text-slate-300">
+                <p className="mb-2"><strong>Coach:</strong> How can I help you win this deal? Paste the prospect's reply, tell me an objection, or ask for pricing strategy.</p>
+              </div>
 
-            {/* Tab Content */}
-            <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
-              
-              {activeTab === 'nextAction' && (
-                <div className="space-y-6">
-                  <div className="bg-indigo-500/10 border border-indigo-500/20 rounded-2xl p-6">
-                    <div className="flex items-center gap-2 mb-3">
-                      <Sparkles className="w-5 h-5 text-indigo-400" />
-                      <h3 className="font-bold text-indigo-300">Next Best Action</h3>
+              <div className="space-y-4 flex-1 flex flex-col">
+                <textarea 
+                  value={coachReply}
+                  onChange={(e) => setCoachReply(e.target.value)}
+                  placeholder="e.g., Prospect said: 'We are too small for this right now...'"
+                  className="w-full bg-slate-950 border border-white/10 rounded-xl p-4 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 min-h-[120px] flex-1"
+                />
+                <Button onClick={handleCoach} disabled={coaching || !coachReply} className="w-full bg-indigo-600 hover:bg-indigo-700 font-bold py-4 shadow-lg shadow-indigo-500/20 shrink-0">
+                  {coaching ? 'Consulting Playbook...' : 'Get Coaching Advice'}
+                </Button>
+                
+                {coachResult && (
+                  <div className="bg-slate-800 rounded-xl p-4 border border-slate-700 animate-in fade-in slide-in-from-bottom-4 shrink-0 mt-4">
+                    <h4 className="text-white font-bold text-sm mb-3">Coach's Assessment</h4>
+                    <div className="space-y-3">
+                      <div>
+                        <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">True Meaning</div>
+                        <p className="text-sm text-slate-300 bg-slate-900/50 p-2 rounded">{coachResult.meaning}</p>
+                      </div>
+                      <div>
+                        <div className="text-[10px] font-bold text-emerald-500 uppercase tracking-wider mb-1">Suggested Response</div>
+                        <p className="text-sm text-emerald-300 bg-emerald-500/10 p-2 rounded border border-emerald-500/20">{coachResult.suggestedResponse}</p>
+                      </div>
                     </div>
-                    <p className="text-white text-lg leading-relaxed font-medium">
-                      {nextAction || 'Calculating...'}
-                    </p>
                   </div>
-                </div>
-              )}
-
-              {activeTab === 'coach' && (
-                <div className="space-y-6">
-                  <p className="text-sm text-slate-400">Paste their reply below to get objection handling advice.</p>
-                  <textarea 
-                    value={coachReply}
-                    onChange={(e) => setCoachReply(e.target.value)}
-                    placeholder="e.g., We don't have the budget right now..."
-                    className="w-full bg-slate-950 border border-white/10 rounded-xl p-4 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-indigo-500 min-h-[120px]"
-                  />
-                  <Button onClick={handleCoach} disabled={coaching || !coachReply} className="w-full bg-indigo-600 hover:bg-indigo-700">
-                    {coaching ? 'Analyzing...' : 'Analyze Reply'}
-                  </Button>
-                  
-                  {coachResult && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 pt-4 border-t border-white/5">
-                      <div>
-                        <span className="text-xs text-slate-500 uppercase tracking-wider block mb-1">True Meaning</span>
-                        <p className="text-sm text-slate-300">{coachResult.meaning}</p>
-                      </div>
-                      <div>
-                        <span className="text-xs text-indigo-400 uppercase tracking-wider block mb-1">Suggested Response</span>
-                        <div className="bg-indigo-500/10 border border-indigo-500/20 p-3 rounded-lg text-sm text-indigo-100">
-                          {coachResult.suggestedResponse}
-                        </div>
-                      </div>
-                      <div>
-                        <span className="text-xs text-slate-500 uppercase tracking-wider block mb-1">Alternative Approach</span>
-                        <p className="text-sm text-slate-400">{coachResult.alternativeApproach}</p>
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === 'prep' && (
-                <div className="space-y-6">
-                  <p className="text-sm text-slate-400">Generate a custom preparation guide before your meeting.</p>
-                  <Button onClick={handlePrep} disabled={prepping} className="w-full bg-indigo-600 hover:bg-indigo-700">
-                    {prepping ? 'Preparing...' : 'Generate Prep Guide'}
-                  </Button>
-                  
-                  {prepResult && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 pt-4 border-t border-white/5">
-                      <div>
-                        <span className="text-xs text-slate-500 uppercase tracking-wider block mb-2">Suggested Structure</span>
-                        <p className="text-sm text-slate-300">{prepResult.suggestedStructure}</p>
-                      </div>
-                      <div>
-                        <span className="text-xs text-slate-500 uppercase tracking-wider block mb-2">Discovery Questions</span>
-                        <ul className="space-y-2">
-                          {prepResult.questions.map((q: string, i: number) => (
-                            <li key={i} className="text-sm text-slate-300 flex gap-2"><span className="text-indigo-400">•</span> {q}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <span className="text-xs text-rose-400 uppercase tracking-wider block mb-2">Topics to Avoid</span>
-                        <ul className="space-y-1">
-                          {prepResult.topicsToAvoid.map((q: string, i: number) => (
-                            <li key={i} className="text-sm text-slate-400 flex gap-2"><span className="text-rose-400">×</span> {q}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <span className="text-xs text-emerald-400 uppercase tracking-wider block mb-2">Closing Strategy</span>
-                        <div className="bg-emerald-500/10 border border-emerald-500/20 p-3 rounded-lg text-sm text-emerald-100">
-                          {prepResult.closingStrategy}
-                        </div>
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-              )}
-
-              {activeTab === 'proposal' && (
-                <div className="space-y-6">
-                  <p className="text-sm text-slate-400">Generate a professional proposal structure.</p>
-                  <Input 
-                    placeholder="Estimated Budget (e.g. 5000)" 
-                    value={proposalBudget}
-                    onChange={(e) => setProposalBudget(e.target.value)}
-                    className="bg-slate-950 border-white/10"
-                  />
-                  <Button onClick={handleProposal} disabled={proposing} className="w-full bg-indigo-600 hover:bg-indigo-700">
-                    {proposing ? 'Drafting...' : 'Draft Proposal Structure'}
-                  </Button>
-                  
-                  {proposalResult && (
-                    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="space-y-6 pt-4 border-t border-white/5">
-                      <div>
-                        <span className="text-xs text-slate-500 uppercase tracking-wider block mb-2">Document Structure</span>
-                        <pre className="text-sm text-slate-300 font-sans whitespace-pre-wrap">{proposalResult.structure}</pre>
-                      </div>
-                      <div>
-                        <span className="text-xs text-indigo-400 uppercase tracking-wider block mb-2">Key Deliverables</span>
-                        <ul className="space-y-2">
-                          {proposalResult.keyDeliverables.map((q: string, i: number) => (
-                            <li key={i} className="text-sm text-slate-300 flex gap-2"><span className="text-indigo-400">✓</span> {q}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div>
-                        <span className="text-xs text-emerald-400 uppercase tracking-wider block mb-2">Call to Action</span>
-                        <p className="text-sm text-emerald-300 italic">"{proposalResult.callToAction}"</p>
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-              )}
-
+                )}
+              </div>
             </div>
-          </div>
+          </motion.div>
         </div>
-      </main>
+      )}
       
       <OutcomeModal 
         isOpen={!!modalStage} 

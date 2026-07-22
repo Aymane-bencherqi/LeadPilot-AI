@@ -39,10 +39,29 @@ public class SalesProfileService {
 
     public SalesProfile saveProfile(User user, String categoryId, String profileData) {
         SalesProfile profile = salesProfileRepository.findByUser(user)
-                .orElse(SalesProfile.builder().user(user).build());
+                .orElse(SalesProfile.builder().user(user).businessCategory(categoryId).profileData("").build());
 
         profile.setBusinessCategory(categoryId);
         profile.setProfileData(profileData);
+        return salesProfileRepository.save(profile);
+    }
+
+    public SalesProfile saveRichProfile(User user, SalesProfile data) {
+        SalesProfile profile = salesProfileRepository.findByUser(user)
+                .orElse(SalesProfile.builder().user(user).businessCategory("general").profileData("").build());
+
+        if (data.getBio() != null)              profile.setBio(data.getBio());
+        if (data.getYearsExperience() != null)  profile.setYearsExperience(data.getYearsExperience());
+        if (data.getSkills() != null)           profile.setSkills(data.getSkills());
+        if (data.getGithubUrl() != null)        profile.setGithubUrl(data.getGithubUrl());
+        if (data.getGitlabUrl() != null)        profile.setGitlabUrl(data.getGitlabUrl());
+        if (data.getPortfolioUrl() != null)     profile.setPortfolioUrl(data.getPortfolioUrl());
+        if (data.getLinkedinUrl() != null)      profile.setLinkedinUrl(data.getLinkedinUrl());
+        if (data.getCvText() != null)           profile.setCvText(data.getCvText());
+        if (data.getNotableProjects() != null)  profile.setNotableProjects(data.getNotableProjects());
+        if (data.getTargetMarket() != null)     profile.setTargetMarket(data.getTargetMarket());
+        if (data.getBusinessCategory() != null) profile.setBusinessCategory(data.getBusinessCategory());
+
         return salesProfileRepository.save(profile);
     }
 

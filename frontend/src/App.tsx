@@ -13,6 +13,8 @@ import AnalysisView from './pages/AnalysisView';
 import OpportunityView from './pages/OpportunityView';
 import BlueprintView from './pages/BlueprintView';
 import Pricing from './pages/Pricing';
+import TrojanDemo from './pages/TrojanDemo';
+import ProfilePage from './pages/Profile';
 
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user } = useAuth();
@@ -32,6 +34,7 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             <Route path="/pricing" element={<Pricing />} />
+            <Route path="/demo/:id" element={<TrojanDemo />} />
             
             {/* Protected Routes */}
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
@@ -40,6 +43,7 @@ function App() {
             <Route path="/analysis/:id" element={<ProtectedRoute><AnalysisView /></ProtectedRoute>} />
             <Route path="/opportunity/:id" element={<ProtectedRoute><OpportunityView /></ProtectedRoute>} />
             <Route path="/blueprint/:id" element={<ProtectedRoute><BlueprintView /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
           </Routes>
         </div>
       </Router>

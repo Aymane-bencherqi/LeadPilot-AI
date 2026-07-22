@@ -39,6 +39,9 @@ public class Opportunity {
     private Double estimatedValue;
     private String revenuePotential; // Very High, High, Medium, Low
     private String closingDifficulty; // Easy, Medium, Hard
+    
+    @Column(columnDefinition = "TEXT")
+    private String completedMissionsJson; // JSON array of completed missions
 
     private LocalDateTime lastContactDate;
     private LocalDateTime nextFollowUpDate;

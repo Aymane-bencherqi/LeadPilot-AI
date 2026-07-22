@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, History, LogOut, CreditCard, Rocket } from 'lucide-react';
+import { Home, Search, History, LogOut, CreditCard, Rocket, User } from 'lucide-react';
 import { useAuth } from '../AuthContext';
 import { motion } from 'framer-motion';
 
@@ -12,6 +12,7 @@ export const Sidebar = () => {
     { name: 'Dashboard', path: '/dashboard', icon: Home },
     { name: 'Search Leads', path: '/search-leads', icon: Search },
     { name: 'History', path: '/history', icon: History },
+    { name: 'My Profile', path: '/profile', icon: User },
     { name: 'Upgrade', path: '/pricing', icon: CreditCard },
   ];
 

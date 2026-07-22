@@ -20,9 +20,9 @@ spring:
       hibernate:
         format_sql: true
 serpapi:
-  api-key: 47d770da630f568ffe7457cbb2512677fdbee9bf4470a04e6a76cfddcf93e720
+  api-key: ${SERPAPI_API_KEY:YOUR_SERPAPI_API_KEY_HERE}
 openrouter:
-  api-key: YOUR_OPENROUTER_API_KEY_HERE
+  api-key: ${OPENROUTER_API_KEY:YOUR_OPENROUTER_API_KEY_HERE}
 
 app:
   jwt:

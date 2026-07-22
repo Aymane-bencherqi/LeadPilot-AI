@@ -51,6 +51,16 @@ public class SalesProfileController {
         return ResponseEntity.ok(profile);
     }
 
+    @PutMapping("/rich")
+    public ResponseEntity<SalesProfile> saveRichProfile(
+            Authentication authentication,
+            @RequestBody SalesProfile request) {
+        if (authentication == null) return ResponseEntity.status(401).build();
+        User user = userRepository.findByEmail(authentication.getName()).orElseThrow();
+        SalesProfile saved = salesProfileService.saveRichProfile(user, request);
+        return ResponseEntity.ok(saved);
+    }
+
     @Data
     public static class ProfileSaveRequest {
         private String categoryId;

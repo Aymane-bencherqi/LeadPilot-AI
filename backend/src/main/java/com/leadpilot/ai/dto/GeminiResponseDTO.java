@@ -53,6 +53,40 @@ public class GeminiResponseDTO {
     private SalesPlaybook salesPlaybook;
     private AiProposalGenerator aiProposalGenerator;
     private ClientWinningBlueprint clientWinningBlueprint;
+    
+    // NEW: Deal Progression Engine
+    private DealProgressionEngine dealProgressionEngine;
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class DealProgressionEngine {
+        private int currentClosingProbability;
+        private Mission nextMission;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Mission {
+        private String objective;
+        private String whyItMatters;
+        private int estimatedTimeMinutes;
+        private int rewardProbabilityIncrease;
+        
+        // NEW Coaching Fields
+        private String missionAnalysis; // The brutally honest feedback
+        private String followUpStrategy; // What to do if they don't reply
+        private String freelancerAdvice; // Advice from experienced freelancers
+        private String todaysLesson; // Mistake the user is making or could make
+        private String bonusChallenge; // A small actionable homework task
+        private String honestOpinion; // Final rating and verdict
+        
+        private String generatedAssetType; // e.g. "Cold Email", "Trojan Horse Demo"
+        private String assetContent; // This will be populated dynamically if needed
+    }
 
     @Data
     @NoArgsConstructor
@@ -462,9 +496,11 @@ public class GeminiResponseDTO {
     public static class ClientWinningBlueprint {
         private RealityCheck realityCheck;
         private ReadinessAudit readinessAudit;
+        private WhyYouCanWin whyYouCanWin;
         private BestOffer bestOffer;
         private MissionMode missionMode;
         private DecisionTree decisionTree;
+        private List<WhatNotToSay> whatNotToSay;
         private List<String> consultantNotes;
         private ProofAndLearning proofAndLearning;
         private List<ToolRecommendation> toolStack;
@@ -481,6 +517,32 @@ public class GeminiResponseDTO {
         private String assessment; // e.g. "This prospect is possible but highly competitive."
         private String reasoning;
         private String realisticAlternatives;
+        private List<String> practicalRecommendations;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class WhyYouCanWin {
+        private List<String> userStrengths;
+        private List<String> userWeaknesses;
+        private String biggestOpportunity;
+        private String biggestRisk;
+        private String positioningStrategy;
+        private String competitorAdvantage;
+        private String compensateMissingExperience;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class WhatNotToSay {
+        private String mistake;
+        private String whyWeak;
+        private String strongerAlternative;
+        private String psychology;
     }
 
     @Data
@@ -521,6 +583,7 @@ public class GeminiResponseDTO {
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class MissionMode {
+        private String totalPreparationTime;
         private String estimatedCompletionTime;
         private String difficulty;
         private List<MissionStep> roadmap;
@@ -531,9 +594,21 @@ public class GeminiResponseDTO {
     @AllArgsConstructor
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class MissionStep {
-        private String action;
-        private String psychologyPrinciple;
-        private String whyThisTiming;
+        private String executionTimeline;
+        private String missionName;
+        private String directActionInstruction;
+        private String rationale;
+        private GeneratedAsset generatedAsset;
+        private String confidenceScore;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class GeneratedAsset {
+        private String assetType;
+        private String assetContent;
     }
 
     @Data
@@ -554,7 +629,11 @@ public class GeminiResponseDTO {
     public static class DecisionBranch {
         private String scenario;
         private String recommendedResponse;
+        private String generatedResponse;
         private String whyThisWorks;
+        private String whatToAvoid;
+        private String whatToDoNext;
+        private String probability;
     }
 
     @Data

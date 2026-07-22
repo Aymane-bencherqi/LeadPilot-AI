@@ -62,14 +62,14 @@ const Landing = () => {
               LeadPilot AI 2.0 is now live
             </motion.div>
             
-            <motion.variants variants={fadeIn}>
+            <motion.div variants={fadeIn}>
               <h1 className="text-6xl md:text-8xl font-black tracking-tight mb-8 leading-tight">
                 Close More Deals with <br/>
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-500">
                   AI Sales Intelligence
                 </span>
               </h1>
-            </motion.variants>
+            </motion.div>
 
             <motion.p variants={fadeIn} className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto mb-12 font-medium">
               Don't just find leads. Understand them. Let our AI analyze your prospects, predict objections, and write hyper-personalized cold emails that convert.

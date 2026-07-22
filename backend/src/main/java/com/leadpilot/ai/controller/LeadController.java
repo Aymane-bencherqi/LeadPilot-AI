@@ -26,6 +26,23 @@ public class LeadController {
         return ResponseEntity.ok(leadService.searchLeads(product, industry, location));
     }
 
+
+    @GetMapping("/debug")
+    public ResponseEntity<?> debugJackson() {
+        try {
+            com.leadpilot.ai.dto.LeadDTO l = new com.leadpilot.ai.dto.LeadDTO();
+            l.setIndustry("Tech");
+            l.setCity("London");
+            java.lang.reflect.Method m = com.leadpilot.ai.service.GeminiService.class.getDeclaredMethod("getFallbackMockData", com.leadpilot.ai.dto.LeadDTO.class);
+            m.setAccessible(true);
+            com.leadpilot.ai.dto.GeminiResponseDTO dto = (com.leadpilot.ai.dto.GeminiResponseDTO) m.invoke(new com.leadpilot.ai.service.GeminiService(null, null, null, null), l);
+            String json = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(dto);
+            return ResponseEntity.ok("Blueprint exists in JSON: " + json.contains("clientWinningBlueprint"));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body("Error: " + e.toString() + " Cause: " + e.getCause());
+        }
+    }
+
     @PostMapping("/analyze")
     public ResponseEntity<LeadAnalysisDTO> analyzeLead(
             @RequestBody LeadDTO lead, Authentication authentication) {
